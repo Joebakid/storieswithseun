@@ -6,3 +6,17 @@
 @keyframes shimmer {
   100% { transform: translateX(100%); }
 }
+
+
+/* When mobile menu is open */
+html.nav-dim {
+  overflow: hidden; /* lock scroll */
+}
+
+/* Blur & dim the main content + background rays, but not the navbar */
+html.nav-dim #pageContent,
+html.nav-dim .light-rays-bg { /* if your background has a class, include it here */
+  filter: blur(6px) saturate(0.9) brightness(0.9);
+  transition: filter 200ms ease;
+  pointer-events: none; /* prevent clicks behind the menu */
+}

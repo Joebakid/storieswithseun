@@ -12,6 +12,7 @@ const LightRays = dynamic(() => import("@/components/LightRays"), { ssr: false }
 export default function Navbar() {
   const router = useRouter();
   const [isAuthed, setIsAuthed] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false); // track menu open
 
   const navRef = useRef(null);
   const shellRef = useRef(null);
@@ -23,16 +24,25 @@ export default function Navbar() {
     setIsAuthed(localStorage.getItem("sws_admin") === "true");
   }, []);
 
+  // Add/remove HTML class to blur/dim page & lock scroll
+  useEffect(() => {
+    const html = document.documentElement;
+    if (menuOpen) {
+      html.classList.add("nav-dim");
+    } else {
+      html.classList.remove("nav-dim");
+    }
+  }, [menuOpen]);
+
   function signOut() {
     localStorage.removeItem("sws_admin");
     setIsAuthed(false);
     router.push("/");
   }
 
-  // reveal timeline + reveal pageContent
+  // reveal animation
   useLayoutEffect(() => {
     if (!navRef.current) return;
-
     const reduce =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -42,7 +52,6 @@ export default function Navbar() {
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
-
       tl.from(navRef.current, { y: -24, autoAlpha: 0, duration: reduce ? 0 : 0.5 });
 
       if (raysRef.current) {
@@ -53,20 +62,20 @@ export default function Navbar() {
           "-=0.35"
         );
       }
-
       if (shellRef.current) {
         tl.from(shellRef.current, { y: 8, autoAlpha: 0, duration: reduce ? 0 : 0.3 }, "-=0.35");
       }
-
       if (titleRef.current) {
         tl.from(titleRef.current, { y: 8, autoAlpha: 0, duration: reduce ? 0 : 0.25 }, "-=0.2");
       }
-
       if (rightRef.current) {
         const items = rightRef.current.querySelectorAll("a,button");
-        tl.from(items, { y: 8, autoAlpha: 0, stagger: reduce ? 0 : 0.06, duration: reduce ? 0 : 0.25 }, "-=0.2");
+        tl.from(
+          items,
+          { y: 8, autoAlpha: 0, stagger: reduce ? 0 : 0.06, duration: reduce ? 0 : 0.25 },
+          "-=0.2"
+        );
       }
-
       if (page) tl.to(page, { autoAlpha: 1, duration: reduce ? 0 : 0.35 }, "-=0.1");
     }, navRef);
 
@@ -80,6 +89,14 @@ export default function Navbar() {
     { label: "projects", href: "/projects", ariaLabel: "Projects", rotation: 8, hoverStyles: { bgColor: "#f59e0b", textColor: "#fff" } },
     { label: "contact", href: "/contact", ariaLabel: "Contact", rotation: -8, hoverStyles: { bgColor: "#8b5cf6", textColor: "#fff" } },
   ];
+
+  // Click overlay to close menu and also toggle BubbleMenu button for a smooth close
+  const closeMenu = () => {
+    setMenuOpen(false);
+    // Optional: trigger BubbleMenu’s toggle for its internal state/animation
+    const btn = document.querySelector(".bubble-menu .menu-btn");
+    btn?.click();
+  };
 
   return (
     <nav ref={navRef} className="sticky top-0 z-[1100] backdrop-blur">
@@ -133,8 +150,18 @@ export default function Navbar() {
           animationEase="back.out(1.5)"
           animationDuration={0.5}
           staggerDelay={0.12}
+          onMenuClick={setMenuOpen} // ← get open/close state
         />
       </div>
+
+      {/* DIM/BLUR OVERLAY (sits under menu items but above content) */}
+      {menuOpen && (
+        <button
+          aria-label="Close menu"
+          onClick={closeMenu}
+          className="fixed inset-0 z-[1000] bg-black/35 backdrop-blur-sm"
+        />
+      )}
     </nav>
   );
 }
